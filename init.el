@@ -551,11 +551,14 @@ Note: the commit must be pushed for the link to resolve on GitHub."
 ;; ============================================================
 ;; JavaScript / Dockerfile (組み込み ts-mode)
 ;; ============================================================
-(use-package js-ts-mode
+(use-package js
   :ensure nil
-  :hook (js-ts-mode . (lambda ()
-                  (when (executable-find "typescript-language-server")
-                    (eglot-ensure)))))
+  :preface
+  (defun my/js-ts-mode-eglot-ensure ()
+    "Start `eglot-ensure' if typescript-language-server is available."
+    (when (executable-find "typescript-language-server")
+      (eglot-ensure)))
+  :hook (js-ts-mode . my/js-ts-mode-eglot-ensure))
 
 ;; ============================================================
 ;; web-mode (HTML と Vue のみ)
