@@ -494,13 +494,8 @@ Note: the commit must be pushed for the link to resolve on GitHub."
    (ruby-ts-mode . (lambda ()
                      (setq flycheck-checker 'ruby-rubocop)))))
 
-(use-package rubocop
-  :ensure t
-  :bind (:map rubocop-mode-map
-              ("C-c C-r a" . rubocop-autocorrect-current-file)))
-
-(defun rubocop-autocorrect-current-file ()
-  "Run `rubocop -A` on the current file and show output in *rubocop* buffer."
+(defun my/rubocop-autocorrect-current-file ()
+  "Run `rubocop -A' on the current file and show output in *rubocop* buffer."
   (interactive)
   (let ((file (buffer-file-name))
         (source-buf (current-buffer)))
@@ -520,15 +515,31 @@ Note: the commit must be pushed for the link to resolve on GitHub."
       (set-process-sentinel
        proc
        (lambda (process _event)
-         (let ((exit-code (process-exit-status process)))
-           (with-current-buffer (process-buffer process)
-             (goto-char (point-max))
-             (insert (format "\n\nProcess finished with exit code %d" exit-code))
-             (special-mode))
-           (when (memq exit-code '(0 1))
-             (with-current-buffer source-buf
-               (revert-buffer t t t)))
-           (message "rubocop -A finished (exit %d)" exit-code)))))))
+         (let ((status (process-status process)))
+           (when (memq status '(exit signal))
+             (let ((exit-code (process-exit-status process))
+                   (proc-buf (process-buffer process)))
+               (when (buffer-live-p proc-buf)
+                 (with-current-buffer proc-buf
+                   (let ((inhibit-read-only t))
+                     (goto-char (point-max))
+                     (insert (if (eq status 'exit)
+                                 (format "\n\nProcess finished with exit code %d" exit-code)
+                               (format "\n\nProcess terminated by signal %d" exit-code))))
+                   (special-mode)))
+               (when (and (eq status 'exit)
+                          (memq exit-code '(0 1))
+                          (buffer-live-p source-buf))
+                 (with-current-buffer source-buf
+                   (revert-buffer t t t)))
+               (if (eq status 'exit)
+                   (message "rubocop -A finished (exit %d)" exit-code)
+                 (message "rubocop -A terminated (signal %d)" exit-code))))))))))
+
+(use-package rubocop
+  :ensure t
+  :bind (:map rubocop-mode-map
+              ("C-c C-r a" . my/rubocop-autocorrect-current-file)))
 
 (use-package rspec-mode
   :ensure t
