@@ -436,8 +436,7 @@ Note: the commit must be pushed for the link to resolve on GitHub."
 
 (use-package diff-hl
   :ensure t
-  :hook ((magit-pre-refresh  . diff-hl-magit-pre-refresh)
-         (magit-post-refresh . diff-hl-magit-post-refresh))
+  :hook (magit-post-refresh . diff-hl-magit-post-refresh)
   :init
   (global-diff-hl-mode)
   :config
